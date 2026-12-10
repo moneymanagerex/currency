@@ -33,6 +33,13 @@
         <p><strong>Last Update:</strong> <span id="last-update">Loading...</span></p>
     </div>
 
+    <div class="search-container">
+        <input type="text" id="currency-search" placeholder="Search currency code..." autocomplete="off">
+        <span id="search-count"></span>
+    </div>
+
+    <div id="error-message" class="error-message" style="display:none;"></div>
+
     <table>
         <thead>
             <tr>
@@ -48,62 +55,109 @@
 
     <script>
         let exchangeRates = {};
+        let currentBaseCurrency = 'USD';
+
+        function showError(message) {
+            const el = document.getElementById('error-message');
+            el.textContent = message;
+            el.style.display = 'block';
+        }
+
+        function hideError() {
+            document.getElementById('error-message').style.display = 'none';
+        }
 
         function fetchExchangeRates(baseCurrency) {
+            hideError();
+            document.getElementById('last-update').textContent = 'Loading...';
+
             fetch(`data/latest_${baseCurrency}.json`)
-                .then(response => response.json())
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error(`HTTP ${response.status}: Failed to load data for ${baseCurrency}`);
+                    }
+                    return response.json();
+                })
                 .then(data => {
+                    if (!data.conversion_rates || data.result === 'error') {
+                        throw new Error(data['error-type'] || 'Invalid data received from API');
+                    }
                     exchangeRates[baseCurrency] = data.conversion_rates;
                     document.getElementById('last-update').textContent = data.time_last_update_utc;
                     displayExchangeRates(baseCurrency);
                 })
                 .catch(error => {
                     console.error('Error fetching exchange rates:', error);
+                    showError('Failed to load exchange rates: ' + error.message);
+                    document.getElementById('last-update').textContent = 'Unavailable';
                 });
         }
 
-        function displayExchangeRates(baseCurrency) {
+        function displayExchangeRates(baseCurrency, filter = '') {
             const rates = exchangeRates[baseCurrency];
+            if (!rates) return;
+
             const tableBody = document.getElementById('exchange-rates');
             tableBody.innerHTML = '';
 
-            let index = 1;  // Start index at 1
+            const upperFilter = filter.toUpperCase();
+            let index = 1;
+            let matchCount = 0;
 
             for (let currency in rates) {
                 if (currency !== baseCurrency) {
+                    if (filter && !currency.includes(upperFilter)) {
+                        continue;
+                    }
                     const row = document.createElement('tr');
                     const directRate = rates[currency];
                     const indirectRate = 1 / directRate;
 
                     row.innerHTML = `
-                        <td>${index}</td>  <!-- Index column -->
+                        <td>${index}</td>
                         <td class="currency">${currency}</td>
                         <td>${indirectRate.toFixed(4)}</td>
                         <td>${directRate.toFixed(4)}</td>
                     `;
                     tableBody.appendChild(row);
-                    index++;  // Increment the index
+                    index++;
+                    matchCount++;
                 }
             }
+
+            // Update match count
+            const countEl = document.getElementById('search-count');
+            if (filter) {
+                countEl.textContent = `${matchCount} result(s)`;
+            } else {
+                countEl.textContent = '';
+            }
         }
+
+        // Search handler
+        document.getElementById('currency-search').addEventListener('input', (e) => {
+            displayExchangeRates(currentBaseCurrency, e.target.value.trim());
+        });
 
         // Function to update base currency selection from URL
         function getBaseCurrencyFromUrl() {
             const urlParams = new URLSearchParams(window.location.search);
-            return urlParams.get('baseCurrency') || 'USD'; // Default to 'USD' if not found
+            return urlParams.get('baseCurrency') || 'USD';
         }
 
         // Set the base currency dropdown based on the URL or default to 'USD'
         const baseCurrencyFromUrl = getBaseCurrencyFromUrl();
+        currentBaseCurrency = baseCurrencyFromUrl;
         document.getElementById('base-currency').value = baseCurrencyFromUrl;
         fetchExchangeRates(baseCurrencyFromUrl);
 
         // Handle base currency change event
         document.getElementById('base-currency').addEventListener('change', (event) => {
-            const selectedBaseCurrency = event.target.value;
-            // Update the URL with the selected base currency
-            window.history.replaceState({}, '', `?baseCurrency=${selectedBaseCurrency}`);
-            fetchExchangeRates(selectedBaseCurrency);
+            currentBaseCurrency = event.target.value;
+            window.history.replaceState({}, '', `?baseCurrency=${currentBaseCurrency}`);
+            // Clear search when switching currency
+            document.getElementById('currency-search').value = '';
+            fetchExchangeRates(currentBaseCurrency);
         });
     </script>
 </body>
