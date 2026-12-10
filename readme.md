@@ -2,7 +2,7 @@
 
 A simple static web application that displays live currency exchange rates. This project serves as an internal tool / demo for the MoneyManagerEx community.
 
-> **⚠️ Disclaimer:** The exchange rate data in this repository is sourced from [ExchangeRate-API](https://www.exchangerate-api.com/) and is provided for **demonstration purposes only**. ExchangeRate-API's terms of use do not permit redistribution of their data. For production use or building applications, please register for your own free API key at [exchangerate-api.com](https://www.exchangerate-api.com/) and use the official API directly.
+> **⚠️ Disclaimer:** The exchange rate data in this repository is sourced from [ExchangeRate-API](https://www.exchangerate-api.com/) and is provided for **MoneyManagerEx project internal use only**. ExchangeRate-API's terms of use do not permit redistribution of their data. External developers should **not** rely on this endpoint — please register for your own free API key at [exchangerate-api.com](https://www.exchangerate-api.com/) and use the official API directly.
 
 ## Data Source
 
